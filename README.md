@@ -1,12 +1,12 @@
 # addon-ha-hearth
 
-Home Assistant add-on for [Hearth](https://github.com/knowald/ha-hearth), a dashboard for wall tablets, phones and desktops.
+Home Assistant add-on for [Hearth](https://github.com/chr02ha/ha-hearth), a dashboard for wall tablets, phones and desktops.
 
 ## Install
 
 [![Open your Home Assistant instance and show the add add-on repository dialog with a specific repository URL pre-filled.](https://my.home-assistant.io/badges/supervisor_add_addon_repository.svg)](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2Fknowald%2Faddon-ha-hearth)
 
-To add the repository by hand, open Settings, Add-ons, Add-on Store, then Repositories from the overflow menu, and paste `https://github.com/knowald/addon-ha-hearth`. Install Hearth from the store once the repository is listed, then start it.
+To add the repository by hand, open Settings, Add-ons, Add-on Store, then Repositories from the overflow menu, and paste `https://github.com/chr02ha/addon-ha-hearth`. Install Hearth from the store once the repository is listed, then start it.
 
 Hearth appears in the sidebar and is served over Ingress. Setting a port in the add-on configuration exposes it directly as well, which is what wall tablets should use.
 
@@ -14,7 +14,7 @@ Hearth appears in the sidebar and is served over Ingress. Setting a port in the 
 
 The dashboard is stored in the add-on's config folder, which survives updates and is part of Home Assistant backups. The SSH and Samba add-ons show it as `/addon_configs/<id>_ha_hearth`, where `<id>` depends on the repository. Earlier versions kept it on the add-on's private volume; the first start of a newer version copies it over and leaves the old copy in place.
 
-Hearth picks up files edited there on its next read and keeps the version it wrote last under Settings, Versions. Agents can also use the MCP server and the agent API on the direct-access port; see [agents](https://github.com/knowald/ha-hearth/blob/master/docs/agents.md).
+Hearth picks up files edited there on its next read and keeps the version it wrote last under Settings, Versions. Agents can also use the MCP server and the agent API on the direct-access port; see [agents](https://github.com/chr02ha/ha-hearth/blob/master/docs/agents.md).
 
 ## Channels
 
@@ -45,11 +45,20 @@ This option is available from version `0.1.1`.
 
 ## How it builds
 
-`version` in `config.yaml` names the `ha-hearth` tag the image is built from, so the add-on and the application move together. Publishing a matching GitHub release builds `ghcr.io/knowald/addon-ha-hearth-{arch}` for `aarch64` and `amd64` against pinned Home Assistant base images. All three add-ons share these images: stable versions are also tagged `latest`, betas `beta` and edge builds `edge`.
+`version` in `config.yaml` names the `ha-hearth` tag the image is built from, so the add-on and the application move together. Publishing a matching GitHub release builds `ghcr.io/chr02ha/addon-ha-hearth-{arch}` for `aarch64` and `amd64` against pinned Home Assistant base images. All three add-ons share these images: stable versions are also tagged `latest`, betas `beta` and edge builds `edge`.
 
 The edge add-on is built by the same workflow on a nightly schedule. It reads the newest `master` commit of `ha-hearth`, skips it unless its CI passed or it is already published, builds it as `<hearth version>-edge.<commit>`, and then commits that version to `edge/config.yaml` so the Supervisor offers the update only once both images exist. Run the workflow by hand with the `edge` channel to publish sooner.
 
 The published container packages must be public for the Supervisor to pull them. GitHub creates them private on the first push; change that once per package under Packages, Package settings, Change visibility. Later pushes keep the setting.
+
+### Building from a Hearth fork
+
+After forking this repository and `ha-hearth` under the same GitHub owner, run
+`scripts/configure-fork-owner.sh <owner>` once to update the add-on repository
+URL and GHCR image names. Release and edge builds then fetch Hearth from
+`<owner>/ha-hearth` while pinning the same tag or commit as the add-on version.
+The Actions variable `HEARTH_REPOSITORY` can override that default when the
+source fork uses a different owner or repository name.
 
 ## Releasing
 
