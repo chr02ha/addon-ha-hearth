@@ -28,6 +28,7 @@ jobs:
       channel: ${{ steps.version.outputs.channel }}
       version: ${{ steps.version.outputs.version }}
       ref: ${{ steps.version.outputs.ref }}
+      hearth_repository: ${{ steps.version.outputs.hearth_repository }}
     steps:
       - name: Checkout the repository
         uses: actions/checkout@v4
@@ -39,6 +40,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           EDGE: ${{ github.event_name == 'schedule' || inputs.channel == 'edge' }}
+          HEARTH_REPOSITORY: ${{ vars.HEARTH_REPOSITORY || format('{0}/ha-hearth', github.repository_owner) }}
           PRERELEASE: ${{ github.event.release.prerelease }}
           RELEASE_TAG: ${{ github.event.release.tag_name }}
           REF_NAME: ${{ github.ref_name }}
@@ -50,15 +52,15 @@ jobs:
 
           # edge follows Hearth master, but only commits whose CI passed
           if [[ "$EDGE" == "true" ]]; then
-            commit=$(gh api repos/knowald/ha-hearth/commits/master --jq .sha)
+            commit=$(gh api "repos/$HEARTH_REPOSITORY/commits/master" --jq .sha)
             short=${commit:0:7}
-            conclusion=$(gh api -X GET "repos/knowald/ha-hearth/commits/$commit/check-runs" \
+            conclusion=$(gh api -X GET "repos/$HEARTH_REPOSITORY/commits/$commit/check-runs" \
               -f check_name="Check, lint and build" --jq '.check_runs[0].conclusion // "missing"')
             if [[ "$conclusion" != "success" ]]; then
               echo "::notice::Hearth CI for $short is $conclusion, not publishing edge."
               exit 0
             fi
-            hearth=$(gh api "repos/knowald/ha-hearth/contents/package.json?ref=$commit" \
+            hearth=$(gh api "repos/$HEARTH_REPOSITORY/contents/package.json?ref=$commit" \
               -H "Accept: application/vnd.github.raw" | jq -r .version)
             version="${hearth%%-*}-edge.$short"
             if [[ "$version" == "$(read_version edge/config.yaml)" ]]; then
@@ -69,6 +71,7 @@ jobs:
               echo "channel=edge"
               echo "version=$version"
               echo "ref=$commit"
+              echo "hearth_repository=https://github.com/$HEARTH_REPOSITORY.git"
             } >> "$GITHUB_OUTPUT"
             exit 0
           fi
@@ -98,6 +101,7 @@ jobs:
             echo "channel=$channel"
             echo "version=$version"
             echo "ref=$version"
+            echo "hearth_repository=https://github.com/$HEARTH_REPOSITORY.git"
           } >> "$GITHUB_OUTPUT"
 
   publish:
@@ -127,11 +131,12 @@ jobs:
         uses: home-assistant/builder/actions/build-image@4de35182ce1e329181bffcbcc84d33db5e2c7e10 # 2026.06.0
         with:
           arch: ${{ matrix.arch }}
-          image: ghcr.io/knowald/addon-ha-hearth-${{ matrix.arch }}
+          image: ghcr.io/${{ github.repository_owner }}/addon-ha-hearth-${{ matrix.arch }}
           version: ${{ needs.prepare.outputs.version }}
           build-args: |
             BUILD_FROM=${{ matrix.base }}
             HEARTH_REF=${{ needs.prepare.outputs.ref }}
+            HEARTH_REPOSITORY=${{ needs.prepare.outputs.hearth_repository }}
           container-registry: ghcr.io
           container-registry-username: ${{ github.actor }}
           container-registry-password: ${{ secrets.GITHUB_TOKEN }}

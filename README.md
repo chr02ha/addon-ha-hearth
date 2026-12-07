@@ -51,6 +51,15 @@ The edge add-on is built by the same workflow on a nightly schedule. It reads th
 
 The published container packages must be public for the Supervisor to pull them. GitHub creates them private on the first push; change that once per package under Packages, Package settings, Change visibility. Later pushes keep the setting.
 
+### Building from a Hearth fork
+
+After forking this repository and `ha-hearth` under the same GitHub owner, run
+`scripts/configure-fork-owner.sh <owner>` once to update the add-on repository
+URL and GHCR image names. Release and edge builds then fetch Hearth from
+`<owner>/ha-hearth` while pinning the same tag or commit as the add-on version.
+The Actions variable `HEARTH_REPOSITORY` can override that default when the
+source fork uses a different owner or repository name.
+
 ## Releasing
 
 Publish the matching Hearth source tag first. Then update `version` in `config.yaml`
