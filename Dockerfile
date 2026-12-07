@@ -11,7 +11,7 @@ WORKDIR /app
 # Edge builds set HEARTH_REF to a master commit instead.
 ARG BUILD_VERSION
 ARG HEARTH_REF=${BUILD_VERSION}
-ARG HEARTH_REPOSITORY=https://github.com/knowald/ha-hearth.git
+ARG HEARTH_REPOSITORY=https://github.com/chr02ha/addon-ha-hearth.git
 
 RUN git init -q . && \
   git fetch -q --depth 1 "${HEARTH_REPOSITORY}" "${HEARTH_REF}" && \
